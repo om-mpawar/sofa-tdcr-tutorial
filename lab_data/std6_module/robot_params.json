@@ -1,0 +1,22 @@
+{
+ "source": "tdcr-twin/tdcr/params.py (STD6), copied 2026-12-01",
+ "units": "mm, kg, kPa, mm/s^2",
+ "module_length_mm": 160.0,
+ "tendon_radius_mm": 9.5,
+ "bearing_radius_mm": 10.55,
+ "hole_dia_mm": 1.8,
+ "holes_deg": [
+  0.0,
+  60.0,
+  120.0,
+  180.0,
+  240.0,
+  300.0
+ ],
+ "outer_radius_mm": 12.5,
+ "inner_radius_mm": 7.0,
+ "youngs_kpa": 56000.0,
+ "poisson": 0.48,
+ "module_mass_kg": 0.0337,
+ "gravity_mm_s2": 9810.0
+}

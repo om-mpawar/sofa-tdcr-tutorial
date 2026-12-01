@@ -1,0 +1,107 @@
+{
+ "units": "mm, kg, s  (so force is in mN, stress and Young's modulus in kPa = mN/mm^2, gravity in mm/s^2)",
+ "frame": "scene frame: base of module 1 at the origin, backbone along +y. Lab frame used for tendon names: x_lab = x, y_lab = -z, z_lab = y",
+ "geometry": {
+  "modules": 2,
+  "module_length_mm": 160.0,
+  "outer_diameter_mm": 25.0,
+  "inner_diameter_mm": 14.0,
+  "rolling_disc_diameter_mm": 30.0,
+  "notch_bridge_half_width_mm": 2.0,
+  "notches_per_module": "10 (family A) + 9 (family B), alternating, at 90 deg to each other; centres in cad/module.json",
+  "channels": "6 channels, 1.8 mm diameter, at radius 9.5 mm, every 60 deg, running the full length",
+  "mesh": "mesh/two_module.vtk: two stacked copies of the module, nodes 0..28710 (module 1, y 0..160) and 28711..57421 (module 2, y 160..320); 57422 nodes, 210908 tetrahedra; title line holds offsets=0,28711"
+ },
+ "material": {
+  "model": "linear elastic, corotational tetrahedral FEM (TetrahedronFEMForceField, method 'polar')",
+  "youngs_modulus_kPa": 56000.0,
+  "poisson_ratio": 0.48,
+  "note": "TPU 95A, modulus measured by the lab"
+ },
+ "mass": {
+  "per_module_kg": 0.0337,
+  "total_kg": 0.0674,
+  "model": "MeshMatrixMass, lumped, density = total mass / mesh volume",
+  "mesh_volume_mm3": 55952.5,
+  "density_kg_per_mm3": 1.2046e-06
+ },
+ "gravity_mm_s2": [
+  0.0,
+  -9810.0,
+  0.0
+ ],
+ "boundary": {
+  "clamp": "nodes inside the box x,z in [-13, 13], y in [-1, 4] mm are held by RestShapeSpringsForceField, stiffness 1e8",
+  "module_joint": "the two modules are separate bodies joined at y = 160: every node of module 1 within 6 mm of y = 160 is tied by a spring to its 3 nearest nodes of module 2 in the same band (plus any tied at the same distance); stiffness 1e5 mN/mm, damping 1, rest length = initial distance"
+ },
+ "tendons": {
+  "file": "cables.json",
+  "count": 6,
+  "routing": "both sections use the channels at lab 0 / 120 / 240 deg and both start at the servos below the base. Section 1's three tendons end at the top of module 1 (y = 155 mm). Section 2's three tendons run up through module 1 in the same channels (two wires per channel there) and end at the top of module 2 (y = 315 mm). The channels at 60 / 180 / 300 deg are empty in a two-module robot (in the four-module robot, sections 3 and 4 use them).",
+  "path": "points in the channel wall on the side a pulled tendon bears on (radius 10.55 mm = 9.5 + 0.9 + 0.15), every 1 mm; points inside notch gaps are dropped, so the tendon spans each notch as a straight chord. Each point is mapped to the tetrahedron containing it (BarycentricMapping).",
+  "servo_points": "pull point of each tendon at y = -10 mm, below the base, at the tendon's azimuth",
+  "actuation": "displacement control (CableConstraint valueType 'displacement'): the command is how far the servo reels the tendon in (mm, positive) or pays it out (negative)",
+  "pull_only": "minForce = 0: a tendon can pull but never push; a paid-out tendon goes slack",
+  "coupling": "section 2's tendons pass through module 1, so pulling them bends module 1 as well; and with section 2's tendons held at a fixed command, bending module 1 changes their path length, so they go taut or slack and act on module 2. The demo poses come in pairs that show both effects."
+ },
+ "solver": {
+  "animation_loop": "FreeMotionAnimationLoop",
+  "constraint_solver": "GenericConstraintSolver, maxIterations 500, tolerance 1e-6",
+  "ode_solver": "EulerImplicitSolver, rayleighMass 0.1, rayleighStiffness 0.1, with dt = 1 s: a damped route to the static equilibrium (quasi-static, not a dynamics simulation)",
+  "linear_solver": "SparseLDLSolver, CompressedRowSparseMatrixMat3x3d, with GenericConstraintCorrection",
+  "dt_s": 1.0,
+  "settling": "commands ramped linearly over 10 steps from the previous pose, then stepped until the tip moves less than 1e-3 mm over 6 steps (max 400 steps)",
+  "contact": "none (no self-contact between notch faces)"
+ },
+ "demo_poses": {
+  "order": [
+   "s1_lab000",
+   "s1_lab120",
+   "s1_lab240",
+   "s2_lab000",
+   "s2_lab120",
+   "s2_lab240"
+  ],
+  "s1_pull__s2_held": [
+   8.0,
+   -4.0,
+   -4.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "s1_pull__s2_slack": [
+   8.0,
+   -4.0,
+   -4.0,
+   -8.0,
+   -8.0,
+   -8.0
+  ],
+  "s2_pull__s1_held": [
+   0.0,
+   0.0,
+   0.0,
+   12.0,
+   -6.0,
+   -6.0
+  ],
+  "s2_pull__s1_slack": [
+   -8.0,
+   -8.0,
+   -8.0,
+   12.0,
+   -6.0,
+   -6.0
+  ],
+  "s_curve": [
+   10.0,
+   -5.0,
+   -5.0,
+   -8.0,
+   14.0,
+   14.0
+  ]
+ },
+ "demo_poses_note": "held = command 0 (the servo holds the tendon at its length), slack = paid out. Compare each 'held' pose with its 'slack' twin to see the coupling. s_curve: module 1 towards lab 0 deg, module 2 back towards 180 deg (section 2's lab 120 and 240 tendons together)."
+}
